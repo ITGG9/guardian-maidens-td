@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guardian Maidens TD</title>
+<style>
+body{margin:0;background:#111;color:white;font-family:Arial;text-align:center}
+#ui{padding:10px;font-size:20px}
+canvas{background:#222;border:2px solid white;touch-action:none;max-width:100%}
+button{margin:4px;padding:8px 12px}
+</style>
+</head>
+<body>
+<div id="ui">
+Gold: <span id="gold">100</span> |
+Wave: <span id="wave">1</span>
+<br>
+<button onclick="selected='archer'">Archer (50)</button>
+<button onclick="selected='mage'">Mage (75)</button>
+</div>
+
+<canvas id="game" width="400" height="700"></canvas>
+
+<script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+
+let gold=100;
+let wave=1;
+let selected='archer';
+
+const defenders=[];
+const enemies=[];
+
+function ui(){
+ document.getElementById('gold').textContent=gold;
+ document.getElementById('wave').textContent=wave;
+}
+
+class Defender{
+ constructor(x,y,type){
+  this.x=x; this.y=y; this.type=type; this.hp=100; this.cd=0;
+ }
+ draw(){
+  ctx.fillStyle=this.type==='mage'?'cyan':'pink';
+  ctx.beginPath(); ctx.arc(this.x,this.y,22,0,Math.PI*2); ctx.fill();
+ }
+ attack(){
+  if(this.cd>0){this.cd--; return;}
+  if(!enemies.length) return;
+  let dmg=this.type==='mage'?35:20;
+  enemies[0].hp-=dmg;
+  this.cd=this.type==='mage'?40:20;
+ }
+}
+
+class Enemy{
+ constructor(){
+  this.x=-20;
+  this.y=80+Math.random()*540;
+  this.hp=60+wave*5;
+  this.speed=1+wave*0.05;
+ }
+ update(){this.x+=this.speed;}
+ draw(){
+  ctx.fillStyle='red';
+  ctx.fillRect(this.x,this.y,28,28);
+ }
+}
+
+canvas.addEventListener('click',e=>{
+ const r=canvas.getBoundingClientRect();
+ const x=e.clientX-r.left;
+ const y=e.clientY-r.top;
+
+ const cost=selected==='mage'?75:50;
+ if(gold<cost) return;
+
+ gold-=cost;
+ defenders.push(new Defender(x,y,selected));
+ ui();
+});
+
+setInterval(()=>{
+ enemies.push(new Enemy());
+},1800);
+
+setInterval(()=>{
+ wave++;
+ ui();
+},30000);
+
+function loop(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ defenders.forEach(d=>{d.attack(); d.draw();});
+
+ for(let i=enemies.length-1;i>=0;i--){
+  const e=enemies[i];
+  e.update();
+  e.draw();
+
+  if(e.hp<=0){
+   enemies.splice(i,1);
+   gold+=20;
+   ui();
+   continue;
+  }
+
+  for(let j=defenders.length-1;j>=0;j--){
+   const d=defenders[j];
+   const dist=Math.hypot(d.x-e.x,d.y-e.y);
+   if(dist<35){
+    d.hp-=0.4;
+    if(d.hp<=0) defenders.splice(j,1);
+   }
+  }
+
+  if(e.x>canvas.width){
+   enemies.splice(i,1);
+  }
+ }
+
+ requestAnimationFrame(loop);
+}
+ui();
+loop();
+</script>
+</body>
+</html>
